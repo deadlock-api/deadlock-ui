@@ -4,6 +4,7 @@ import Link from '@docusaurus/Link';
 import CodeBlock from '@theme/CodeBlock';
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
+import { isItemVisible } from '../../../packages/core/src/utils/seasonal';
 
 const API_URL = 'https://api.deadlock-api.com/v1/assets/items?language=english';
 const CARD_COUNT = 6;
@@ -30,7 +31,7 @@ function Home(): React.JSX.Element {
       .then(res => res.json())
       .then(data => {
         const shopable = data.filter(
-          (i: any) => i.shopable && !i.disabled && i.type === 'upgrade' && i.item_tier >= 1 && i.item_tier <= 4,
+          (i: any) => i.shopable && !i.disabled && i.type === 'upgrade' && i.item_tier >= 1 && i.item_tier <= 4 && isItemVisible(i),
         );
         const picked = pickRandom(shopable, CARD_COUNT);
         setItems(picked.map((i: any) => i.class_name));
@@ -49,7 +50,7 @@ ${items.map(name => `<dl-item-card class-name="${name}"></dl-item-card>`).join('
 function App() {
   return (
     <DlProvider language="english">
-${items.map(name => `      <DlItemCard className="${name}" />`).join('\n')}
+${items.map(name => `      <DlItemCard itemClassName="${name}" />`).join('\n')}
     </DlProvider>
   );
 }`;

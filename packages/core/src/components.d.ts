@@ -141,7 +141,7 @@ export namespace Components {
     }
     interface DlItemGrid {
         /**
-          * When `true`, only shows items available in the shop.
+          * When `true`, only shows items available in the shop. Event items follow `show-seasonal-items` on `dl-provider`.
           * @default true
          */
         "shopableOnly": boolean;
@@ -207,6 +207,11 @@ export namespace Components {
           * @default false
          */
         "showScalingValues": boolean;
+        /**
+          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid. A grid with `shopable-only` off always shows them.
+          * @default SHOW_SEASONAL_ITEMS
+         */
+        "showSeasonalItems": boolean;
         /**
           * Show tier badge on item cards globally. Individual cards can override this.
           * @default true
@@ -525,7 +530,7 @@ declare namespace LocalJSX {
     }
     interface DlItemGrid {
         /**
-          * When `true`, only shows items available in the shop.
+          * When `true`, only shows items available in the shop. Event items follow `show-seasonal-items` on `dl-provider`.
           * @default true
          */
         "shopableOnly"?: boolean;
@@ -591,6 +596,11 @@ declare namespace LocalJSX {
           * @default false
          */
         "showScalingValues"?: boolean;
+        /**
+          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid. A grid with `shopable-only` off always shows them.
+          * @default SHOW_SEASONAL_ITEMS
+         */
+        "showSeasonalItems"?: boolean;
         /**
           * Show tier badge on item cards globally. Individual cards can override this.
           * @default true
@@ -694,6 +704,7 @@ declare namespace LocalJSX {
         "tooltipDelay": number;
         "showTierBadge": boolean;
         "showScalingValues": boolean;
+        "showSeasonalItems": boolean;
         "corruptedPenaltySeed": number;
     }
     interface DlShopPanelAttributes {

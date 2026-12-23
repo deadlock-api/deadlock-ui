@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import BrowserOnly from '@docusaurus/BrowserOnly';
+import { isItemVisible } from '../../../packages/core/src/utils/seasonal';
 
 interface ItemOption {
   id: number;
@@ -36,9 +37,9 @@ function fetchItemOptions(): Promise<ItemOption[]> {
       if (!res.ok) throw new Error(`Failed to load items: ${res.status}`);
       return res.json();
     })
-    .then((items: Array<{ id: number; name: string; item_tier: number; corrupted_info?: unknown; shopable?: boolean; disabled?: boolean }>) =>
+    .then((items: Array<{ id: number; name: string; item_tier: number; corrupted_info?: unknown; shopable?: boolean; disabled?: boolean; shop_image?: string | null }>) =>
       items
-        .filter((i) => i.corrupted_info && i.shopable !== false && !i.disabled)
+        .filter((i) => i.corrupted_info && i.shopable !== false && !i.disabled && isItemVisible(i))
         .map((i) => ({ id: i.id, name: i.name, tier: i.item_tier }))
         .sort((a, b) => a.name.localeCompare(b.name)),
     )
