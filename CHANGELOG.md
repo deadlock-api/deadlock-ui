@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.8.0](https://github.com/deadlock-api/deadlock-ui/compare/deadlock-ui-v1.7.0...deadlock-ui-v1.8.0) (2026-12-23)
+
+
+### Features
+
+* support seasonal items and improve the docs catalog ([#38](https://github.com/deadlock-api/deadlock-ui/issues/38)) ([d64526e](https://github.com/deadlock-api/deadlock-ui/commit/d64526e13a9fc720c0bd25e5cc03ae18dbe5dbb1))
+
 ## [1.7.0](https://github.com/deadlock-api/deadlock-ui/compare/deadlock-ui-v1.6.0...deadlock-ui-v1.7.0) (2026-10-12)
 
 
