@@ -18,7 +18,7 @@ import { DlProvider, DlItemCard, DlShopPanel } from '@deadlock-api/ui-react';
 function App() {
   return (
     <DlProvider language="english" tooltipTrigger="hover">
-      <DlItemCard className="upgrade_clip_size" hoverEffect="scale" />
+      <DlItemCard itemClassName="upgrade_clip_size" hoverEffect="scale" />
       <DlShopPanel activeTab="spirit" />
     </DlProvider>
   );

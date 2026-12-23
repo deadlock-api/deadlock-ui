@@ -50,7 +50,7 @@ ${items.map(name => `<dl-item-card class-name="${name}"></dl-item-card>`).join('
 function App() {
   return (
     <DlProvider language="english">
-${items.map(name => `      <DlItemCard className="${name}" />`).join('\n')}
+${items.map(name => `      <DlItemCard itemClassName="${name}" />`).join('\n')}
     </DlProvider>
   );
 }`;

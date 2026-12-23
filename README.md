@@ -38,7 +38,7 @@ import { DlProvider, DlItemCard } from '@deadlock-api/ui-react';
 function App() {
   return (
     <DlProvider language="english">
-      <DlItemCard className="upgrade_clip_size" />
+      <DlItemCard itemClassName="upgrade_clip_size" />
     </DlProvider>
   );
 }
