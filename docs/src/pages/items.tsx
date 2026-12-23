@@ -1,208 +1,186 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Layout from '@theme/Layout';
-import { isItemVisible } from '../../../packages/core/src/utils/seasonal';
+import Link from '@docusaurus/Link';
+import type { Item } from '../../../packages/core/src/types';
+import { fetchCatalog, type CatalogItem, type ItemCategory } from '../utils/items';
+import { CatalogTabs, DataElement, OptionGroup, SelectionPanel, styles, useTabParam } from '../components/Catalog';
 
-interface ItemEntry {
-  class_name: string;
-  name: string;
-  item_slot_type?: string | null;
-  item_tier?: number | null;
-  image?: string | null;
+const TABS: { id: ItemCategory; label: string }[] = [
+  { id: 'shop', label: 'Shop' },
+  { id: 'brawl', label: 'Street Brawl' },
+  { id: 'seasonal', label: 'Seasonal' },
+];
+
+const SLOTS = [
+  { value: 'weapon', label: 'Weapon', color: '#d29e5a' },
+  { value: 'vitality', label: 'Vitality', color: '#6fb05c' },
+  { value: 'spirit', label: 'Spirit', color: '#b07fd6' },
+];
+
+const TYPES = [
+  { value: 'active', label: 'Active' },
+  { value: 'passive', label: 'Passive' },
+  { value: 'imbue', label: 'Imbue' },
+];
+
+const NO_FILTERS = { search: '', slot: '', tier: '', type: '', stat: '' };
+type Filters = typeof NO_FILTERS;
+
+function matches({ item, stats }: CatalogItem, filters: Filters): boolean {
+  const query = filters.search.trim().toLowerCase();
+  if (query && !item.name.toLowerCase().includes(query) && !item.class_name.includes(query)) return false;
+  if (filters.slot && item.item_slot_type !== filters.slot) return false;
+  if (filters.tier && String(item.item_tier) !== filters.tier) return false;
+  if (filters.type === 'active' && !item.is_active_item) return false;
+  if (filters.type === 'passive' && item.is_active_item) return false;
+  if (filters.type === 'imbue' && !item.imbue) return false;
+  return !filters.stat || stats.includes(filters.stat);
 }
 
-const ITEMS_API_URL = 'https://api.deadlock-api.com/v1/assets/items?language=english';
-
-const SLOTS = ['all', 'weapon', 'vitality', 'spirit'] as const;
-const TIERS = ['all', '1', '2', '3', '4'] as const;
-
-const SLOT_COLORS: Record<string, string> = {
-  weapon: '#d29e5a',
-  spirit: '#b07fd6',
-  vitality: '#6fb05c',
-};
-
-function FilterButton({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
+function TabHint({ tab, derivedNames }: { tab: ItemCategory; derivedNames: boolean }) {
+  if (tab === 'shop') {
+    return <p className={styles.hint}>The regular shop, as listed by <Link to="/docs/components/dl-shop-panel">dl-shop-panel</Link>.</p>;
+  }
+  if (tab === 'brawl') {
+    return <p className={styles.hint}>Items exclusive to Street Brawl. They are not listed by dl-shop-panel, and the 9999 price comes from the API as a placeholder.</p>;
+  }
   return (
-    <button
-      onClick={onClick}
-      style={{
-        padding: '6px 14px',
-        borderRadius: '6px',
-        border: active ? '1px solid var(--ifm-color-primary)' : '1px solid var(--ifm-color-emphasis-300)',
-        background: active ? 'var(--ifm-color-primary)' : 'transparent',
-        color: active ? '#fff' : 'var(--ifm-font-color-base)',
-        cursor: 'pointer',
-        fontSize: '13px',
-        textTransform: 'capitalize',
-      }}
-    >
-      {label}
-    </button>
+    <p className={styles.hint}>
+      Temporary event items, hidden from the shop components unless{' '}
+      <Link to="/docs/components/dl-provider">dl-provider</Link> sets <code>show-seasonal-items</code>.
+      {derivedNames && ' The API has no official names for them yet, so the names here come from the class names.'}
+    </p>
   );
 }
 
 function Items(): React.JSX.Element {
-  const [search, setSearch] = useState('');
-  const [slotFilter, setSlotFilter] = useState<string>('all');
-  const [tierFilter, setTierFilter] = useState<string>('all');
-  const [items, setItems] = useState<ItemEntry[]>([]);
+  const [catalog, setCatalog] = useState<CatalogItem[] | null>(null);
   const [error, setError] = useState(false);
+  const [tab, setTab] = useTabParam(TABS);
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [selected, setSelected] = useState<Item | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch(ITEMS_API_URL)
-      .then((res) => {
-        if (!res.ok) throw new Error(`Failed to load items: ${res.status}`);
-        return res.json();
-      })
-      .then((all: Array<ItemEntry & { type?: string; shopable?: boolean; shop_image?: string | null; shop_image_webp?: string | null; image_webp?: string | null }>) => {
-        if (cancelled) return;
-        setItems(
-          all
-            .filter((i) => i.type === 'upgrade' && i.shopable && isItemVisible(i))
-            .map((i) => ({
-              class_name: i.class_name,
-              name: i.name,
-              item_slot_type: i.item_slot_type,
-              item_tier: i.item_tier,
-              image: i.shop_image_webp || i.shop_image || i.image_webp || i.image || null,
-            }))
-            .sort((a, b) => a.class_name.localeCompare(b.class_name)),
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setError(true);
-      });
+    fetchCatalog().then(
+      (items) => !cancelled && setCatalog(items),
+      () => !cancelled && setError(true),
+    );
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const filtered = useMemo(() => {
-    return items.filter((item) => {
-      if (slotFilter !== 'all' && item.item_slot_type !== slotFilter) return false;
-      if (tierFilter !== 'all' && String(item.item_tier) !== tierFilter) return false;
-      if (search) {
-        const q = search.toLowerCase();
-        if (!item.class_name.includes(q) && !item.name.toLowerCase().includes(q)) return false;
-      }
-      return true;
-    });
-  }, [items, search, slotFilter, tierFilter]);
+  const tabItems = useMemo(() => (catalog ?? []).filter((i) => i.category === tab), [catalog, tab]);
+  const visible = useMemo(() => tabItems.filter((i) => matches(i, filters)), [tabItems, filters]);
+  const tiers = useMemo(() => [...new Set(tabItems.map((i) => i.item.item_tier))].sort(), [tabItems]);
+  const stats = useMemo(() => [...new Set(tabItems.flatMap((i) => i.stats))].sort(), [tabItems]);
+  const hasFilters = Object.values(filters).some(Boolean);
+
+  const setFilter = (key: keyof Filters) => (value: string) => setFilters((current) => ({ ...current, [key]: value }));
+
+  const selectTab = (id: ItemCategory) => {
+    setTab(id);
+    setSelected(null);
+    // Tiers and stats differ between tabs, so keeping them could leave a filter with no control to undo it
+    setFilters((current) => ({ ...current, tier: '', stat: '' }));
+  };
+
+  let status = `${visible.length} of ${tabItems.length} items`;
+  if (error) status = 'Failed to load items from the Deadlock API. Try reloading the page.';
+  else if (!catalog) status = 'Loading items from the Deadlock API...';
+  else if (!tabItems.length) status = 'There are no items of this kind in the game right now.';
+  else if (!visible.length) status = 'No items match these filters.';
 
   return (
-    <Layout title="Items" description="All available items for Deadlock UI components">
-      <main style={{ padding: '32px 24px', maxWidth: '1200px', margin: '0 auto' }}>
+    <Layout title="Items" description="Browse every Deadlock item and copy the code to show it">
+      <main className={styles.page}>
         <h1>Items</h1>
-        <p style={{ color: 'var(--ifm-color-emphasis-600)', marginBottom: '8px' }}>
-          Use these values in the <code>class-name</code> attribute of <code>&lt;dl-item-card&gt;</code>.
-        </p>
-        <p style={{ color: 'var(--ifm-color-emphasis-500)', marginBottom: '24px', fontSize: '14px' }}>
-          {error
-            ? 'Failed to load items from the Deadlock API. Try reloading the page.'
-            : items.length === 0
-              ? 'Loading items from the Deadlock API...'
-              : `${items.length} shop items available. Loaded live from the Deadlock API.`}
-        </p>
+        <p className={styles.muted}>Hover an item to see its tooltip. Click it to get the code.</p>
 
-        <div style={{
-          display: 'flex',
-          gap: '12px',
-          marginBottom: '24px',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-        }}>
-          <input
-            type="text"
-            placeholder="Search by class name or item name..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              flex: '1 1 300px',
-              background: 'var(--ifm-background-surface-color)',
-              color: 'var(--ifm-font-color-base)',
-              border: '1px solid var(--ifm-color-emphasis-300)',
-              padding: '8px 12px',
-              borderRadius: '6px',
-              fontSize: '14px',
-            }}
-          />
-        </div>
+        <CatalogTabs
+          label="Item categories"
+          tabs={TABS.map((t) => ({ ...t, count: catalog?.filter((i) => i.category === t.id).length }))}
+          active={tab}
+          onSelect={selectTab}
+        />
 
-        <div style={{ display: 'flex', gap: '16px', marginBottom: '24px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', color: 'var(--ifm-color-emphasis-600)' }}>Slot:</span>
-            {SLOTS.map((s) => (
-              <FilterButton key={s} label={s} active={slotFilter === s} onClick={() => setSlotFilter(s)} />
-            ))}
+        <div role="tabpanel" id="catalog-panel" aria-labelledby={`tab-${tab}`}>
+          <TabHint tab={tab} derivedNames={tabItems.some((i) => i.derivedName)} />
+
+          <div className={styles.filters}>
+            <input
+              type="search"
+              className={`${styles.field} ${styles.search}`}
+              aria-label="Search items"
+              placeholder="Search by name or class name..."
+              value={filters.search}
+              onChange={(e) => setFilter('search')(e.target.value)}
+            />
+            <OptionGroup label="Slot" options={SLOTS} value={filters.slot} onChange={setFilter('slot')} />
+            {tiers.length > 1 && (
+              <OptionGroup
+                label="Tier"
+                options={tiers.map((t) => ({ value: String(t), label: `T${t}` }))}
+                value={filters.tier}
+                onChange={setFilter('tier')}
+              />
+            )}
+            <OptionGroup label="Type" options={TYPES} value={filters.type} onChange={setFilter('type')} />
+            <select className={styles.field} aria-label="Stat" value={filters.stat} onChange={(e) => setFilter('stat')(e.target.value)}>
+              <option value="">Any stat</option>
+              {stats.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
           </div>
-          <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-            <span style={{ fontSize: '13px', color: 'var(--ifm-color-emphasis-600)' }}>Tier:</span>
-            {TIERS.map((t) => (
-              <FilterButton key={t} label={t === 'all' ? 'all' : `T${t}`} active={tierFilter === t} onClick={() => setTierFilter(t)} />
-            ))}
+
+          <div className={styles.status}>
+            <span role="status">{status}</span>
+            {hasFilters && (
+              <button type="button" className={styles.clear} onClick={() => setFilters(NO_FILTERS)}>Clear filters</button>
+            )}
           </div>
-        </div>
 
-        <p style={{ color: 'var(--ifm-color-emphasis-500)', fontSize: '13px', marginBottom: '16px' }}>
-          Showing {filtered.length} of {items.length} items
-        </p>
-
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
-          gap: '8px',
-        }}>
-          {filtered.map((item) => (
-            <div
-              key={item.class_name}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                padding: '8px 12px',
-                background: 'var(--ifm-background-surface-color)',
-                border: '1px solid var(--ifm-color-emphasis-200)',
-                borderRadius: '6px',
-                fontSize: '13px',
-              }}
-            >
-              {item.image && (
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  loading="lazy"
-                  style={{ width: '28px', height: '28px', objectFit: 'contain', flexShrink: 0 }}
-                />
-              )}
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <code style={{ fontSize: '12px', wordBreak: 'break-all' }}>{item.class_name}</code>
-                <div style={{ display: 'flex', gap: '6px', marginTop: '2px', alignItems: 'center' }}>
-                  <span style={{ color: 'var(--ifm-color-emphasis-600)', fontSize: '12px' }}>{item.name}</span>
-                  {item.item_slot_type && (
-                    <span style={{
-                      fontSize: '10px',
-                      padding: '1px 6px',
-                      borderRadius: '3px',
-                      background: (SLOT_COLORS[item.item_slot_type] || '#666') + '22',
-                      color: SLOT_COLORS[item.item_slot_type] || '#666',
-                    }}>
-                      {item.item_slot_type}
-                    </span>
-                  )}
-                  {item.item_tier && (
-                    <span style={{
-                      fontSize: '10px',
-                      color: 'var(--ifm-color-emphasis-500)',
-                    }}>
-                      T{item.item_tier}
-                    </span>
-                  )}
+          {tiers.map((tier) => {
+            const tierItems = visible.filter((i) => i.item.item_tier === tier);
+            if (!tierItems.length) return null;
+            const cost = tierItems[0].item.cost;
+            return (
+              <section key={tier} className={styles.section}>
+                {tiers.length > 1 && (
+                  <h2>
+                    Tier {tier}
+                    {cost != null && <span className={styles.sectionNote}>{cost.toLocaleString('en-US')} souls</span>}
+                  </h2>
+                )}
+                <div className={styles.grid}>
+                  {SLOTS.flatMap((slot) => tierItems.filter((i) => i.item.item_slot_type === slot.value)).map(({ item }) => (
+                    <button
+                      key={item.class_name}
+                      type="button"
+                      className={styles.card}
+                      aria-label={item.name}
+                      aria-pressed={selected?.class_name === item.class_name}
+                      onClick={() => setSelected((current) => (current?.class_name === item.class_name ? null : item))}
+                    >
+                      <DataElement tag="dl-item-card" dataProp="itemData" data={item} attributes={{ 'hover-effect': 'scale' }} />
+                    </button>
+                  ))}
                 </div>
-              </div>
-            </div>
-          ))}
+              </section>
+            );
+          })}
         </div>
+
+        {selected && (
+          <SelectionPanel
+            name={selected.name}
+            details={selected.class_name}
+            tag="dl-item-card"
+            classNameProp="itemClassName"
+            className={selected.class_name}
+            onClose={() => setSelected(null)}
+          />
+        )}
       </main>
     </Layout>
   );
