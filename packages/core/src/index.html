@@ -469,7 +469,8 @@
         var lang = provider.getAttribute('language') || 'english';
 
         fetch('https://api.deadlock-api.com/v1/assets/items?language=' + lang).then(function(res) { return res.json(); }).then(function(items) {
-          var shopable = items.filter(function(i) { return i.shopable === true; });
+          // Same check as isSeasonalItem() in utils/seasonal.ts, which this static page can't import
+          var shopable = items.filter(function(i) { return i.shopable === true && !(i.shop_image || '').includes('/items/seasonal/'); });
           var groups = { weapon: [], vitality: [], spirit: [] };
           shopable.forEach(function(i) {
             if (groups[i.item_slot_type]) {

@@ -1,5 +1,6 @@
 import { createStore } from '@stencil/store';
 import { Language, TooltipTrigger, TooltipPlacement } from '../types';
+import { SHOW_SEASONAL_ITEMS } from '../utils/seasonal';
 
 interface ConfigState {
   language: Language;
@@ -9,6 +10,7 @@ interface ConfigState {
   tooltipDelay: number;
   showTierBadge: boolean;
   showScalingValues: boolean;
+  showSeasonalItems: boolean;
   corruptedPenaltySeed?: number;
 }
 
@@ -20,6 +22,7 @@ const { state, onChange } = createStore<ConfigState>({
   tooltipDelay: 100,
   showTierBadge: true,
   showScalingValues: false,
+  showSeasonalItems: SHOW_SEASONAL_ITEMS,
   corruptedPenaltySeed: undefined,
 });
 

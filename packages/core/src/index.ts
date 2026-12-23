@@ -10,6 +10,7 @@ export { DlHeroMinimapIcon } from './components/dl-hero-minimap-icon/dl-hero-min
 export { configState } from './store/config-store';
 
 export { fetchItems, fetchItemsBySlotType, fetchItem, fetchHeroes, fetchHero } from './api/client';
+export { isSeasonalItem, isItemVisible } from './utils/seasonal';
 
 export { Language, SUPPORTED_LANGUAGES } from './types';
 export type {

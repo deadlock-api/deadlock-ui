@@ -2,6 +2,7 @@ import { Component, Prop, State, Watch, h } from '@stencil/core';
 import { Item, ItemSlotType, ItemTier } from '../../types';
 import { fetchItemsBySlotType, fetchItems } from '../../api/client';
 import { configState, onConfigChange } from '../../store/config-store';
+import { isItemVisible } from '../../utils/seasonal';
 
 /**
  * @slot loading - Content shown while items are loading. Replaces the default "Loading items..." text.
@@ -19,23 +20,28 @@ export class DlItemGrid {
   /** Filter items by tier (1-4). */
   @Prop() tier?: ItemTier;
 
-  /** When `true`, only shows items available in the shop. */
+  /** When `true`, only shows items available in the shop. Event items follow `show-seasonal-items` on `dl-provider`. */
   @Prop({ attribute: 'shopable-only' }) shopableOnly = true;
 
   @State() private _items: Item[] = [];
   @State() private _loading = false;
 
   private _unsubLanguage?: () => void;
+  private _unsubSeasonal?: () => void;
 
   connectedCallback() {
     this.loadItems();
     this._unsubLanguage = onConfigChange('language', () => {
       this.loadItems();
     });
+    this._unsubSeasonal = onConfigChange('showSeasonalItems', () => {
+      this.loadItems();
+    });
   }
 
   disconnectedCallback() {
     this._unsubLanguage?.();
+    this._unsubSeasonal?.();
   }
 
   @Watch('slotType')
@@ -56,7 +62,7 @@ export class DlItemGrid {
       }
 
       items = items.filter(i => i.type === 'upgrade');
-      if (this.shopableOnly) items = items.filter(i => i.shopable);
+      if (this.shopableOnly) items = items.filter(i => i.shopable && isItemVisible(i, configState.showSeasonalItems));
       if (this.tier) items = items.filter(i => i.item_tier === this.tier);
 
       items.sort((a, b) => (a.item_tier ?? 0) - (b.item_tier ?? 0) || a.name.localeCompare(b.name));

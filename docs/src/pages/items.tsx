@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@theme/Layout';
+import { isItemVisible } from '../../../packages/core/src/utils/seasonal';
 
 interface ItemEntry {
   class_name: string;
@@ -58,7 +59,7 @@ function Items(): React.JSX.Element {
         if (cancelled) return;
         setItems(
           all
-            .filter((i) => i.type === 'upgrade' && i.shopable)
+            .filter((i) => i.type === 'upgrade' && i.shopable && isItemVisible(i))
             .map((i) => ({
               class_name: i.class_name,
               name: i.name,

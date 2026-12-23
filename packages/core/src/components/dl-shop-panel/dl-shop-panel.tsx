@@ -3,6 +3,7 @@ import { Item, ItemSlotType, Language } from '../../types';
 import { fetchItems, fetchGenericData } from '../../api/client';
 import { configState, onConfigChange } from '../../store/config-store';
 import { shopBackground, shopTabShape, shopTabIcon, shopTabEdgeOverlay } from '../../utils/assets';
+import { isItemVisible } from '../../utils/seasonal';
 import { ComponentItemInfo } from '../dl-item-tooltip/dl-item-tooltip';
 
 const CATEGORIES: { label: string; slot: ItemSlotType; color: string }[] = [
@@ -50,6 +51,7 @@ export class DlShopPanel {
   private _highlightSource: string | null = null;
 
   private _unsubLanguage?: () => void;
+  private _unsubSeasonal?: () => void;
   /** Maps class_name → set of all related class_names in the upgrade chain */
   private _upgradeChains = new Map<string, Set<string>>();
   /** Maps class_name → resolved component item info for tooltips */
@@ -80,10 +82,14 @@ export class DlShopPanel {
     this._unsubLanguage = onConfigChange('language', () => {
       this.loadItems();
     });
+    this._unsubSeasonal = onConfigChange('showSeasonalItems', () => {
+      this.loadItems();
+    });
   }
 
   disconnectedCallback() {
     this._unsubLanguage?.();
+    this._unsubSeasonal?.();
   }
 
   private async loadItems() {
@@ -91,7 +97,7 @@ export class DlShopPanel {
     try {
       const language = configState.language;
       const items = await fetchItems(language);
-      const filtered = items.filter(i => i.type === 'upgrade' && i.shopable && !i.disabled);
+      const filtered = items.filter(i => i.type === 'upgrade' && i.shopable && !i.disabled && isItemVisible(i, configState.showSeasonalItems));
 
       // Resolve name overrides if itemNameLanguage is set
       this._nameOverrides.clear();
