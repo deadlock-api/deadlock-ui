@@ -96,13 +96,16 @@ export class DlShopPanel {
     this._loading = true;
     try {
       const language = configState.language;
+      const nameLanguage = this.itemNameLanguage !== language ? this.itemNameLanguage : undefined;
       const items = await fetchItems(language);
+      const nameItems = nameLanguage ? await fetchItems(nameLanguage) : undefined;
+
+      // Filter only after the last await, so the setting can't change between the check and the render
       const filtered = items.filter(i => i.type === 'upgrade' && i.shopable && !i.disabled && isItemVisible(i, configState.showSeasonalItems));
 
       // Resolve name overrides if itemNameLanguage is set
       this._nameOverrides.clear();
-      if (this.itemNameLanguage && this.itemNameLanguage !== language) {
-        const nameItems = await fetchItems(this.itemNameLanguage);
+      if (nameItems) {
         const nameMap = new Map(nameItems.map(i => [i.class_name, i.name]));
         for (const item of filtered) {
           const name = nameMap.get(item.class_name);

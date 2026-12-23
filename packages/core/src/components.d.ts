@@ -208,7 +208,7 @@ export namespace Components {
          */
         "showScalingValues": boolean;
         /**
-          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid.
+          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid. A grid with `shopable-only` off always shows them.
           * @default SHOW_SEASONAL_ITEMS
          */
         "showSeasonalItems": boolean;
@@ -597,7 +597,7 @@ declare namespace LocalJSX {
          */
         "showScalingValues"?: boolean;
         /**
-          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid.
+          * Show temporary event items (e.g. Christmas) in the shop panel and the item grid. A grid with `shopable-only` off always shows them.
           * @default SHOW_SEASONAL_ITEMS
          */
         "showSeasonalItems"?: boolean;

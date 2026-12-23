@@ -30,7 +30,7 @@ export class DlProvider {
   /** Show numeric scaling multipliers in item tooltips. When false, only scaling icons and strength arrows are shown. */
   @Prop({ attribute: 'show-scaling-values' }) showScalingValues: boolean = false;
 
-  /** Show temporary event items (e.g. Christmas) in the shop panel and the item grid. */
+  /** Show temporary event items (e.g. Christmas) in the shop panel and the item grid. A grid with `shopable-only` off always shows them. */
   @Prop({ attribute: 'show-seasonal-items' }) showSeasonalItems: boolean = SHOW_SEASONAL_ITEMS;
 
   /**
